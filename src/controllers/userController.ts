@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express'
-import { getUserQuestionnaires } from '../services/userService'
+import { getUserQuestionnaires, getUserQuestionnaireById, getUserLatestQuestionnaire } from '../services/userService'
+import { log } from 'console'
 
 const router = Router()
 
@@ -82,7 +83,84 @@ const router = Router()
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
+ *
+ * /users/{userId}/questionnaires/{questionnaireId}:
+ *   get:
+ *     tags: [Users]
+ *     summary: Obtém um único questionário pelo questionnaireId
+ *     description: Retorna exatamente um questionário do usuário informado. Envia cabeçalhos anti-cache e aceita um parâmetro `cb` para cache-busting.
+ *     parameters:
+ *       - in: path
+ *         name: userId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: ID do usuário
+ *       - in: path
+ *         name: questionnaireId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: ID do questionário (questionnaireId)
+ *       - in: query
+ *         name: cb
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Token de cache-busting (qualquer string aleatória)
+ *     responses:
+ *       '200':
+ *         description: Um UserQuestionnaire
+ *         headers:
+ *           Cache-Control:
+ *             schema:
+ *               type: string
+ *             description: Cabeçalhos anti-cache aplicados
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/UserQuestionnaire'
+ *       '404':
+ *         description: Questionário não encontrado
+ *       '500':
+ *         description: Erro interno
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
+
+
+/**
+ * @swagger
+ * /users/{userId}/questionnaires/one:
+ *   get:
+ *     tags: [Users]
+ *     summary: Retorna um único questionário do usuário (o mais recente)
+ *     description: Retorna exatamente 1 questionário do usuário. Aplica cabeçalhos anti-cache e aceita ?cb para cache-busting.
+ *     parameters:
+ *       - in: path
+ *         name: userId
+ *         required: true
+ *         schema: { type: string }
+ *       - in: query
+ *         name: cb
+ *         required: false
+ *         schema: { type: string }
+ *         description: Token aleatório para cache-busting
+ *     responses:
+ *       '200':
+ *         description: Um UserQuestionnaire
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/UserQuestionnaire'
+ *       '404':
+ *         description: Não encontrado
+ *       '500':
+ *         description: Erro interno
+ */
+
 router.get(
   '/:userId/questionnaires',
   async (req: Request, res: Response, next: NextFunction) => {
@@ -96,4 +174,50 @@ router.get(
   }
 )
 
+
+router.get(
+  '/:userId/questionnaires/one',
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { userId } = req.params
+      // anti-cache
+      res.setHeader('Cache-Control', 'no-store, no-cache, max-age=0, must-revalidate')
+      res.setHeader('Pragma', 'no-cache')
+      const item = await getUserLatestQuestionnaire(userId)
+      if (!item) return res.status(404).json({ error: 'not_found' })
+      return res.json(item)
+    } catch (err) {
+      next(err)
+    }
+  }
+)
+
+
+
+// novo endpoint: GET /users/:userId/questionnaires/:questionnaireId
+router.get(
+  '/:userId/questionnaires/:questionnaireId',
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { userId, questionnaireId } = req.params
+      // opcional: forçar no-store em todos os proxies
+      res.setHeader('Cache-Control', 'no-store, no-cache, max-age=0, must-revalidate')
+      res.setHeader('Pragma', 'no-cache')
+
+      const item = await getUserQuestionnaireById(userId, questionnaireId)
+
+      if (!item) {
+        return res.status(404).json({ error: 'not_found' })
+      }
+      return res.json(item)
+    } catch (err) {
+      next(err)
+    }
+  }
+)
+
+
+
 export default router
+
+

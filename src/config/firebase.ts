@@ -14,6 +14,7 @@ const cred: admin.ServiceAccount = {
   privateKey: raw.private_key,
 }
 
+
 export default async function initFirebase() {
   console.log('🔎 serviceAccount contents:', {
       projectId: cred.projectId,

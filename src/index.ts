@@ -15,12 +15,12 @@ async function bootstrap() {
   app.use(express.json())
 
   setupSwagger(app)
- app.use('/api', authMiddleware, routes)
+  app.use('/api', authMiddleware, routes)
 
   app.get('/health', (_req, res) => res.json({ status: 'ok' }))
   app.use(errorHandler)
 
-  const port = process.env.PORT || 4000
+  const port = process.env.PORT || 4001
   app.listen(port, () => console.log(`🚀 Server listening on http://localhost:${port}`))
 }
 

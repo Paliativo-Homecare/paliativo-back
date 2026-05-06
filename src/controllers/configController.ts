@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express'
 import { getRoutingConfig, setRoutingConfig, toggleRoutingConfig } from '../services/configService'
+import { log } from 'console'
 
 const router = Router()
 
@@ -37,7 +38,8 @@ router.get('/routing', async (_req: Request, res: Response, next: NextFunction) 
     const useBackendRouting = await getRoutingConfig()
     res.json({ useBackendRouting })
   } catch (err) {
-    next(err)
+    console.log("err", err)
+    next(err,)
   }
 })
 

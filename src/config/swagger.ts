@@ -12,7 +12,7 @@ const options = {
     },
     servers: [
       {
-        url: `http://localhost:${process.env.PORT || 4000}/api`,
+        url: `http://localhost:${process.env.PORT || 4001}/api`,
       },
     ],
     components: {
