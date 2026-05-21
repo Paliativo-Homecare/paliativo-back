@@ -1,6 +1,7 @@
 // src/services/dashboardService.ts
 import admin from "firebase-admin";
 import { getResponsesByUser } from "./ccApiService"; // ajuste o path se necessário
+import { log } from "console";
 
 type SensitiveResp = { encryptedPayload: string; timestamp: string };
 
@@ -17,6 +18,7 @@ export type QuestionnaireResponseDTO = UserQuestionnaire & {
 };
 
 export async function getDashboardUserQuestionnaires(userId: string): Promise<UserQuestionnaire[]> {
+  console.log("entrou aqui")
   const snap = await admin
     .firestore()
     .collection("responses")
@@ -78,7 +80,6 @@ export async function getDashboardQuestionnaireResponses(
   params: GetByQuestionnaireParams
 ): Promise<QuestionnaireResponseDTO[]> {
   const { questionnaireBaseId, userId, startDate, endDate, limit } = params;
-
   const firestore = admin.firestore();
   const col = firestore.collection("responses");
 
@@ -87,7 +88,6 @@ export async function getDashboardQuestionnaireResponses(
   const q = col.orderBy("questionnaireId").startAt(prefix).endAt(prefix + "\uf8ff");
 
   const snap = await q.get();
-
   let rows = snap.docs.map((doc) => {
     const data = doc.data();
     const created =
@@ -128,18 +128,17 @@ export async function getDashboardQuestionnaireResponses(
   if (limit && Number.isFinite(limit) && limit > 0) {
     rows = rows.slice(0, limit);
   }
-
   // agrega sensíveis via Hyperledger (se onChain)
   const results: QuestionnaireResponseDTO[] = await Promise.all(
     rows.map(async (r) => {
       let sensitiveResponses: SensitiveResp[] = [];
-      if (r.onChain) {
-        const assets = await getResponsesByUser(r.userId, r.questionnaireId);
-        sensitiveResponses = assets.map((a: any) => ({
-          encryptedPayload: a.encryptedPayload,
-          timestamp: a.timestamp,
-        }));
-      }
+      // if (r.onChain) {
+      //   const assets = await getResponsesByUser(r.userId, r.questionnaireId);
+      //   sensitiveResponses = assets.map((a: any) => ({
+      //     encryptedPayload: a.encryptedPayload,
+      //     timestamp: a.timestamp,
+      //   }));
+      // }
 
       return {
         questionnaireId: r.questionnaireId,
@@ -151,6 +150,5 @@ export async function getDashboardQuestionnaireResponses(
       };
     })
   );
-
   return results;
 }
